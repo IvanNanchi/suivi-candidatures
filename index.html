@@ -34,7 +34,7 @@
         placeholder="Rechercher entreprise, poste, source, contact..."
         class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
       />
-      <select id="filterStatut" onchange="renderTable()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+      <select id="filterStatut" onchange="renderTable()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
         <option value="">Tous les statuts</option>
         <option value="en attente de réponse">en attente de réponse</option>
         <option value="entretien planifié">entretien planifié</option>
@@ -119,13 +119,17 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium mb-1">Source</label>
+            <select
+              id="sourceSelect"
+              onchange="toggleCustomSource()"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
+            ></select>
             <input
-              id="source"
-              list="sourcesList"
-              placeholder="Ex: LinkedIn..."
-              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+              id="sourceCustom"
+              type="text"
+              placeholder="Nouvelle source..."
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mt-2 hidden"
             />
-            <datalist id="sourcesList"></datalist>
           </div>
           <div>
             <label class="block text-xs font-medium mb-1">Candidature déposée le *</label>
@@ -141,7 +145,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium mb-1">Statut</label>
-            <select id="statut" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            <select id="statut" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
               <option value="en attente de réponse">en attente de réponse</option>
               <option value="entretien planifié">entretien planifié</option>
               <option value="poursuite dans le process">poursuite dans le process</option>
@@ -195,6 +199,40 @@
 
     const todayStr = () => new Date().toISOString().split('T')[0];
 
+    function escapeHtml(str) {
+      return (str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function updateSourcesList(selectedValue = '') {
+      const all = [...new Set([...defaultSources, ...candidatures.map(c => c.source).filter(Boolean)])];
+      if (selectedValue && !all.includes(selectedValue)) all.push(selectedValue);
+
+      const sel = document.getElementById('sourceSelect');
+      sel.innerHTML =
+        all.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('') +
+        `<option value="__autre__">+ Ajouter une autre source...</option>`;
+
+      if (selectedValue) {
+        sel.value = selectedValue;
+      }
+      document.getElementById('sourceCustom').classList.add('hidden');
+      document.getElementById('sourceCustom').value = '';
+    }
+
+    function toggleCustomSource() {
+      const isOther = document.getElementById('sourceSelect').value === '__autre__';
+      const customInput = document.getElementById('sourceCustom');
+      customInput.classList.toggle('hidden', !isOther);
+      if (isOther) customInput.focus();
+    }
+
+    function getSourceValue() {
+      const sel = document.getElementById('sourceSelect').value;
+      return sel === '__autre__' ? document.getElementById('sourceCustom').value.trim() : sel;
+    }
+
     async function loadData() {
       const tbody = document.getElementById('tableBody');
       try {
@@ -206,17 +244,6 @@
       } catch (err) {
         tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-rose-600">Impossible de charger les candidatures. Vérifie ta configuration Vercel/Supabase.</td></tr>`;
       }
-    }
-
-    function updateSourcesList() {
-      const all = new Set([...defaultSources, ...candidatures.map(c => c.source).filter(Boolean)]);
-      document.getElementById('sourcesList').innerHTML = [...all].map(s => `<option value="${s}">`).join('');
-    }
-
-    function escapeHtml(str) {
-      return (str || '').replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
     }
 
     function renderTable() {
@@ -269,6 +296,7 @@
       document.getElementById('modalTitle').textContent = 'Nouvelle candidature';
       document.getElementById('date_depot').value = todayStr();
       autoSetRelance();
+      updateSourcesList();
       document.getElementById('formError').classList.add('hidden');
       document.getElementById('extractMsg').textContent = '';
       document.getElementById('modal').classList.replace('hidden', 'flex');
@@ -295,7 +323,7 @@
         if (!res.ok) throw new Error();
         const data = await res.json();
         document.getElementById('lien').value = url;
-        if (data.source) document.getElementById('source').value = data.source;
+        if (data.source) updateSourcesList(data.source);
         if (data.entreprise) document.getElementById('entreprise').value = data.entreprise;
         if (data.poste) document.getElementById('poste').value = data.poste;
         msg.textContent = 'Champs pré-remplis ! Vérifie avant d’enregistrer.';
@@ -313,7 +341,7 @@
       document.getElementById('entreprise').value = c.entreprise || '';
       document.getElementById('poste').value = c.poste || '';
       document.getElementById('lien').value = c.lien || '';
-      document.getElementById('source').value = c.source || '';
+      updateSourcesList(c.source || '');
       document.getElementById('date_depot').value = c.date_depot || '';
       document.getElementById('statut').value = c.statut || 'en attente de réponse';
       document.getElementById('relance_prevue').value = c.relance_prevue || '';
@@ -341,7 +369,7 @@
         entreprise: document.getElementById('entreprise').value.trim(),
         poste: document.getElementById('poste').value.trim(),
         lien: document.getElementById('lien').value.trim() || null,
-        source: document.getElementById('source').value.trim() || null,
+        source: getSourceValue() || null,
         date_depot: document.getElementById('date_depot').value,
         statut: document.getElementById('statut').value,
         relance_prevue: relancePrevue,
@@ -387,6 +415,8 @@
       a.click();
     }
 
+    // Initialise la liste des sources immédiatement, puis charge les données
+    updateSourcesList();
     loadData();
   </script>
 </body>
