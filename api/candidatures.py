@@ -4,10 +4,12 @@ import os
 from urllib.parse import urlparse, parse_qs
 from supabase import create_client
 
-supabase = create_client(
-    os.environ.get("SUPABASE_URL", ""),
-    os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
-)
+raw_url = os.environ.get("SUPABASE_URL", "").strip()
+# Retire automatiquement /rest/v1 et les slashs finaux
+SUPABASE_URL = raw_url.split("/rest/v1")[0].rstrip("/")
+SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+
+supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 
 class handler(BaseHTTPRequestHandler):
