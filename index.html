@@ -3,83 +3,173 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Suivi de Candidatures</title>
+  <title>TrackJob — Suivi de Candidatures</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
-  <div class="max-w-7xl mx-auto p-4 md:p-8">
-    <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-      <div>
-        <h1 class="text-2xl font-bold text-slate-900">Suivi de Candidatures</h1>
-        <p class="text-sm text-slate-500">
-          Synchronisé sur le cloud (Supabase) • Rappels automatiques à <strong>nanchiivan65@gmail.com</strong>
-        </p>
+<body class="bg-[#F8FAFC] text-slate-900 min-h-screen">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center shadow-sm shadow-indigo-200 shrink-0">
+          <!-- Icone mallette -->
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7h-4V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2ZM10 5h4v2h-4V5Z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold text-slate-900 leading-tight">TrackJob</h1>
+          <div class="flex items-center gap-1.5 text-xs font-medium text-emerald-600 mt-0.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>Synchronisé en temps réel</span>
+          </div>
+          <p class="text-[11px] font-medium text-slate-500 leading-tight mt-0.5">@Ivan Nanchi</p>
+        </div>
       </div>
-      <div class="flex gap-2">
-        <button onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm">
-          + Nouvelle candidature
-        </button>
-        <button onclick="exportCSV()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium">
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition shadow-sm">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
           Export CSV
         </button>
+        <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition shadow-sm">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          JSON
+        </button>
+        <label class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition shadow-sm cursor-pointer">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M17 8l-5-5-5 5M12 3v12"/></svg>
+          Importer
+          <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+        </label>
+        <button onclick="openModal()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm shadow-indigo-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg>
+          Nouvelle candidature
+        </button>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <!-- Filtres -->
-    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-3">
-      <input
-        id="searchInput"
-        oninput="renderTable()"
-        type="text"
-        placeholder="Rechercher entreprise, poste, source, contact..."
-        class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-      />
-      <select id="filterStatut" onchange="renderTable()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
-        <option value="">Tous les statuts</option>
-        <option value="en attente de réponse">en attente de réponse</option>
-        <option value="entretien planifié">entretien planifié</option>
-        <option value="poursuite dans le process">poursuite dans le process</option>
-        <option value="relance effectuée">relance effectuée</option>
-        <option value="recruté(e)">recruté(e)</option>
-        <option value="non retenu(e)">non retenu(e)</option>
-      </select>
+  <main class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Cartes de statistiques -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 flex items-center justify-between shadow-sm">
+        <div>
+          <p class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Total Candidatures</p>
+          <p id="statTotal" class="text-3xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2 2 7l10 5 10-5-10-5Z"/><path stroke-linecap="round" stroke-linejoin="round" d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 flex items-center justify-between shadow-sm">
+        <div>
+          <p class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">En attente</p>
+          <p id="statAttente" class="text-3xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 flex items-center justify-between shadow-sm">
+        <div>
+          <p class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Entretiens</p>
+          <p id="statEntretiens" class="text-3xl font-bold text-amber-500 mt-1">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-amber-50 flex items-center justify-center text-amber-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 flex items-center justify-between shadow-sm">
+        <div>
+          <p class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Relances à venir</p>
+          <p id="statRelances" class="text-3xl font-bold text-indigo-600 mt-1">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path stroke-linecap="round" stroke-linejoin="round" d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barre de recherche & filtres -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-sm">
+      <div class="relative flex-1 max-w-md">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input
+          id="searchInput"
+          oninput="renderTable()"
+          type="text"
+          placeholder="Rechercher une entreprise, un poste, un contact..."
+          class="w-full pl-10 pr-4 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+        />
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <select id="filterStatut" onchange="renderTable()" class="px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+          <option value="">Tous les statuts</option>
+          <option value="en attente de réponse">en attente de réponse</option>
+          <option value="entretien planifié">entretien planifié</option>
+          <option value="poursuite dans le process">poursuite dans le process</option>
+          <option value="relance effectuée">relance effectuée</option>
+          <option value="recruté(e)">recruté(e)</option>
+          <option value="non retenu(e)">non retenu(e)</option>
+        </select>
+
+        <select id="filterSource" onchange="renderTable()" class="px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+          <option value="">Toutes les sources</option>
+        </select>
+
+        <button onclick="resetFilters()" class="px-3 py-2 text-xs font-medium text-slate-500 hover:text-slate-800 transition">
+          Réinitialiser
+        </button>
+      </div>
     </div>
 
     <!-- Tableau -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
-      <table class="w-full text-left border-collapse text-sm">
-        <thead>
-          <tr class="bg-slate-100 text-slate-600 uppercase text-xs tracking-wider">
-            <th class="p-3 border-b">Entreprise</th>
-            <th class="p-3 border-b">Poste</th>
-            <th class="p-3 border-b">Source</th>
-            <th class="p-3 border-b">Déposée le</th>
-            <th class="p-3 border-b">Statut</th>
-            <th class="p-3 border-b">Relance</th>
-            <th class="p-3 border-b">Contact</th>
-            <th class="p-3 border-b text-right">Actions</th>
-          </tr>
-        </thead>
-        <tbody id="tableBody" class="divide-y divide-slate-200">
-          <tr>
-            <td colspan="8" class="p-6 text-center text-slate-400">Chargement des candidatures...</td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <th class="py-3.5 px-4">Nom<br/>entreprise</th>
+              <th class="py-3.5 px-4">Intitulé du poste</th>
+              <th class="py-3.5 px-4">Lien vers la fiche de<br/>poste</th>
+              <th class="py-3.5 px-4">Source</th>
+              <th class="py-3.5 px-4">Candidature<br/>déposer le</th>
+              <th class="py-3.5 px-4">Contact</th>
+              <th class="py-3.5 px-4">Relance</th>
+              <th class="py-3.5 px-4">Statut</th>
+              <th class="py-3.5 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-100">
+            <tr>
+              <td colspan="9" class="p-8 text-center text-slate-400">Chargement des candidatures...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
-  </div>
+  </main>
 
   <!-- Modal Ajout / Edition -->
-  <div id="modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
+  <div id="modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto border border-slate-100">
       <div class="flex justify-between items-center mb-4">
-        <h2 id="modalTitle" class="text-lg font-bold">Nouvelle candidature</h2>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+        <h2 id="modalTitle" class="text-lg font-bold text-slate-900">Nouvelle candidature</h2>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
       </div>
 
       <!-- Extraction Auto via /api/extract_job (Python) -->
-      <div class="bg-indigo-50 border border-indigo-100 p-3 rounded-lg mb-4">
-        <label class="block text-xs font-semibold text-indigo-800 mb-1">
+      <div class="bg-indigo-50/80 border border-indigo-100 p-3.5 rounded-xl mb-4">
+        <label class="block text-xs font-semibold text-indigo-800 mb-1.5">
           Pré-remplir automatiquement depuis le lien
         </label>
         <div class="flex gap-2">
@@ -87,65 +177,65 @@
             id="autoUrl"
             type="url"
             placeholder="https://..."
-            class="flex-1 border border-indigo-200 rounded px-2 py-1.5 text-sm bg-white"
+            class="flex-1 border border-indigo-200 rounded-lg px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
           />
           <button
             type="button"
             onclick="extractFromUrl()"
-            class="bg-indigo-600 text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-indigo-700"
+            class="bg-indigo-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-indigo-700 transition"
           >
             Récupérer
           </button>
         </div>
-        <p id="extractMsg" class="text-xs text-indigo-700 mt-1"></p>
+        <p id="extractMsg" class="text-xs text-indigo-700 mt-1.5"></p>
       </div>
 
-      <form id="candForm" onsubmit="saveCandidature(event)" class="space-y-3">
+      <form id="candForm" onsubmit="saveCandidature(event)" class="space-y-3.5">
         <input type="hidden" id="editId" />
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium mb-1">Entreprise *</label>
-            <input id="entreprise" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <label class="block text-xs font-medium text-slate-700 mb-1">Entreprise *</label>
+            <input id="entreprise" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
           </div>
           <div>
-            <label class="block text-xs font-medium mb-1">Intitulé du poste *</label>
-            <input id="poste" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <label class="block text-xs font-medium text-slate-700 mb-1">Intitulé du poste *</label>
+            <input id="poste" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
           </div>
         </div>
         <div>
-          <label class="block text-xs font-medium mb-1">Lien vers la fiche de poste</label>
-          <input id="lien" type="url" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <label class="block text-xs font-medium text-slate-700 mb-1">Lien vers la fiche de poste</label>
+          <input id="lien" type="url" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium mb-1">Source</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Source</label>
             <select
               id="sourceSelect"
               onchange="toggleCustomSource()"
-              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-indigo-500"
             ></select>
             <input
               id="sourceCustom"
               type="text"
               placeholder="Nouvelle source..."
-              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mt-2 hidden"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mt-2 hidden focus:outline-none focus:border-indigo-500"
             />
           </div>
           <div>
-            <label class="block text-xs font-medium mb-1">Candidature déposée le *</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Candidature déposée le *</label>
             <input
               id="date_depot"
               type="date"
               required
               onchange="autoSetRelance()"
-              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
             />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium mb-1">Statut</label>
-            <select id="statut" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Statut</label>
+            <select id="statut" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-indigo-500">
               <option value="en attente de réponse">en attente de réponse</option>
               <option value="entretien planifié">entretien planifié</option>
               <option value="poursuite dans le process">poursuite dans le process</option>
@@ -155,25 +245,25 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-medium mb-1">Relance prévue le *</label>
-            <input id="relance_prevue" type="date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <label class="block text-xs font-medium text-slate-700 mb-1">Relance prévue le *</label>
+            <input id="relance_prevue" type="date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
           </div>
         </div>
         <div>
-          <label class="block text-xs font-medium mb-1">Relance effectuée le (optionnel)</label>
-          <input id="relance_effectuee" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <label class="block text-xs font-medium text-slate-700 mb-1">Relance effectuée le (optionnel)</label>
+          <input id="relance_effectuee" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
         </div>
-        <div class="border-t pt-3">
+        <div class="border-t border-slate-100 pt-3">
           <p class="text-xs font-semibold text-slate-600 mb-2">Contact (optionnel)</p>
-          <div class="grid grid-cols-2 gap-3">
-            <input id="contact_nom" placeholder="Nom du contact" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            <input id="contact_info" placeholder="Email ou numéro" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input id="contact_nom" placeholder="Noms" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+            <input id="contact_info" placeholder="Email / numéro" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
           </div>
         </div>
-        <p id="formError" class="text-xs text-red-600 font-medium hidden"></p>
+        <p id="formError" class="text-xs text-rose-600 font-medium hidden"></p>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm border rounded-lg">Annuler</button>
-          <button type="submit" class="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50">Annuler</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
             Enregistrer
           </button>
         </div>
@@ -188,16 +278,31 @@
       'Hello work', 'Welcome to the jungle', 'JobTeaser', 'MeteoFrance', 'GlassDoor'
     ];
 
-    const statusColors = {
-      'en attente de réponse': 'bg-amber-100 text-amber-800',
-      'non retenu(e)': 'bg-rose-100 text-rose-800',
-      'entretien planifié': 'bg-blue-100 text-blue-800',
-      'recruté(e)': 'bg-emerald-100 text-emerald-800',
-      'relance effectuée': 'bg-purple-100 text-purple-800',
-      'poursuite dans le process': 'bg-cyan-100 text-cyan-800'
+    const statusOptions = [
+      'en attente de réponse',
+      'entretien planifié',
+      'poursuite dans le process',
+      'relance effectuée',
+      'recruté(e)',
+      'non retenu(e)'
+    ];
+
+    const statusStyles = {
+      'en attente de réponse': 'bg-slate-100 text-slate-700 border-slate-200',
+      'non retenu(e)': 'bg-rose-50 text-rose-700 border-rose-200',
+      'entretien planifié': 'bg-amber-50 text-amber-700 border-amber-200',
+      'recruté(e)': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      'relance effectuée': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      'poursuite dans le process': 'bg-cyan-50 text-cyan-700 border-cyan-200'
     };
 
     const todayStr = () => new Date().toISOString().split('T')[0];
+
+    function formatDateFR(iso) {
+      if (!iso) return '—';
+      const parts = iso.split('-');
+      return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
+    }
 
     function escapeHtml(str) {
       return (str || '').replace(/[&<>"']/g, m => ({
@@ -209,16 +314,22 @@
       const all = [...new Set([...defaultSources, ...candidatures.map(c => c.source).filter(Boolean)])];
       if (selectedValue && !all.includes(selectedValue)) all.push(selectedValue);
 
+      // Select dans la modale
       const sel = document.getElementById('sourceSelect');
       sel.innerHTML =
         all.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('') +
         `<option value="__autre__">+ Ajouter une autre source...</option>`;
 
-      if (selectedValue) {
-        sel.value = selectedValue;
-      }
+      if (selectedValue) sel.value = selectedValue;
       document.getElementById('sourceCustom').classList.add('hidden');
       document.getElementById('sourceCustom').value = '';
+
+      // Select de filtre dans la barre
+      const filterSel = document.getElementById('filterSource');
+      const currentFilter = filterSel.value;
+      filterSel.innerHTML = `<option value="">Toutes les sources</option>` +
+        all.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      if (all.includes(currentFilter)) filterSel.value = currentFilter;
     }
 
     function toggleCustomSource() {
@@ -233,6 +344,20 @@
       return sel === '__autre__' ? document.getElementById('sourceCustom').value.trim() : sel;
     }
 
+    function updateStats() {
+      document.getElementById('statTotal').textContent = candidatures.length;
+      document.getElementById('statAttente').textContent = candidatures.filter(c => c.statut === 'en attente de réponse').length;
+      document.getElementById('statEntretiens').textContent = candidatures.filter(c => c.statut === 'entretien planifié').length;
+      document.getElementById('statRelances').textContent = candidatures.filter(c => !c.relance_effectuee && c.relance_prevue && c.relance_prevue >= todayStr()).length;
+    }
+
+    function resetFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('filterStatut').value = '';
+      document.getElementById('filterSource').value = '';
+      renderTable();
+    }
+
     async function loadData() {
       const tbody = document.getElementById('tableBody');
       try {
@@ -240,54 +365,106 @@
         if (!res.ok) throw new Error('Erreur serveur');
         candidatures = await res.json();
         updateSourcesList();
+        updateStats();
         renderTable();
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-rose-600">Impossible de charger les candidatures. Vérifie ta configuration Vercel/Supabase.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-rose-600">Impossible de charger les candidatures. Vérifie ta configuration Vercel/Supabase.</td></tr>`;
       }
     }
 
     function renderTable() {
       const q = document.getElementById('searchInput').value.toLowerCase();
       const st = document.getElementById('filterStatut').value;
+      const src = document.getElementById('filterSource').value;
       const tbody = document.getElementById('tableBody');
 
       const filtered = candidatures.filter(c => {
         const matchQ = !q || [c.entreprise, c.poste, c.source, c.contact_nom, c.contact_info]
           .some(v => (v || '').toLowerCase().includes(q));
         const matchSt = !st || c.statut === st;
-        return matchQ && matchSt;
+        const matchSrc = !src || c.source === src;
+        return matchQ && matchSt && matchSrc;
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">Aucune candidature trouvée.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-slate-400">Aucune candidature trouvée.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filtered.map(c => {
-        const color = statusColors[c.statut] || 'bg-slate-100 text-slate-700';
+        const stStyle = statusStyles[c.statut] || 'bg-slate-100 text-slate-700 border-slate-200';
         const isLate = !c.relance_effectuee && c.relance_prevue <= todayStr();
-        const relanceTxt = c.relance_effectuee
-          ? `<span class="text-emerald-700 font-medium">Fait le ${escapeHtml(c.relance_effectuee)}</span>`
-          : `<span class="${isLate ? 'text-rose-600 font-semibold' : 'text-slate-600'}">Prévu le ${escapeHtml(c.relance_prevue)}</span>`;
+
+        const relanceBadge = c.relance_effectuee
+          ? `<button onclick="editItemById('${c.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition whitespace-nowrap">
+               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+               Fait le ${formatDateFR(c.relance_effectuee)}
+             </button>`
+          : `<button onclick="editItemById('${c.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${isLate ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-50 text-slate-600 border-slate-200'} border hover:bg-slate-100 transition whitespace-nowrap">
+               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+               Prévu le ${formatDateFR(c.relance_prevue)}
+             </button>`;
+
         const contactTxt = (c.contact_nom || c.contact_info)
-          ? `<div><div class="font-medium">${escapeHtml(c.contact_nom)}</div><div class="text-xs text-slate-500">${escapeHtml(c.contact_info)}</div></div>`
-          : `<span class="text-slate-300">—</span>`;
+          ? `<div class="text-xs leading-snug"><div class="font-medium text-slate-800">${escapeHtml(c.contact_nom)}</div><div class="text-slate-500">${escapeHtml(c.contact_info)}</div></div>`
+          : `<span class="text-slate-400">—</span>`;
+
+        const lienHtml = c.lien
+          ? `<a href="${escapeHtml(c.lien)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-800 font-medium text-xs whitespace-nowrap">
+               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>
+               Voir l'offre
+             </a>`
+          : `<span class="text-slate-400">—</span>`;
+
+        const statusSelectHtml = `
+          <select onchange="quickUpdateStatus('${c.id}', this.value)" class="px-2.5 py-1 rounded-full text-xs font-medium border cursor-pointer focus:outline-none ${stStyle}">
+            ${statusOptions.map(opt => `<option value="${opt}" ${opt === c.statut ? 'selected' : ''}>${opt}</option>`).join('')}
+          </select>`;
 
         return `
-          <tr class="hover:bg-slate-50">
-            <td class="p-3 font-medium">${escapeHtml(c.entreprise)}</td>
-            <td class="p-3">${c.lien ? `<a href="${escapeHtml(c.lien)}" target="_blank" rel="noopener" class="text-indigo-600 hover:underline">${escapeHtml(c.poste)}</a>` : escapeHtml(c.poste)}</td>
-            <td class="p-3 text-slate-600">${escapeHtml(c.source) || '—'}</td>
-            <td class="p-3 text-slate-600">${escapeHtml(c.date_depot)}</td>
-            <td class="p-3"><span class="px-2 py-1 rounded-full text-xs font-medium ${color}">${escapeHtml(c.statut)}</span></td>
-            <td class="p-3">${relanceTxt}</td>
-            <td class="p-3">${contactTxt}</td>
-            <td class="p-3 text-right whitespace-nowrap space-x-2">
-              <button onclick="editItemById('${c.id}')" class="text-indigo-600 hover:underline text-xs">Modifier</button>
-              <button onclick="deleteItem('${c.id}')" class="text-rose-600 hover:underline text-xs">Suppr.</button>
+          <tr class="hover:bg-slate-50/70 transition">
+            <td class="py-4 px-4 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(c.entreprise)}</td>
+            <td class="py-4 px-4 text-slate-700 max-w-[230px]">${escapeHtml(c.poste)}</td>
+            <td class="py-4 px-4">${lienHtml}</td>
+            <td class="py-4 px-4">
+              <span class="inline-flex px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 whitespace-nowrap">
+                ${escapeHtml(c.source) || '—'}
+              </span>
+            </td>
+            <td class="py-4 px-4 text-slate-600 text-xs whitespace-nowrap">${formatDateFR(c.date_depot)}</td>
+            <td class="py-4 px-4">${contactTxt}</td>
+            <td class="py-4 px-4">${relanceBadge}</td>
+            <td class="py-4 px-4">${statusSelectHtml}</td>
+            <td class="py-4 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-2">
+                <button onclick="editItemById('${c.id}')" title="Modifier" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-indigo-50 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path stroke-linecap="round" stroke-linejoin="round" d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </button>
+                <button onclick="deleteItem('${c.id}')" title="Supprimer" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m5 0V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2"/></svg>
+                </button>
+              </div>
             </td>
           </tr>`;
       }).join('');
+    }
+
+    async function quickUpdateStatus(id, newStatus) {
+      try {
+        const res = await fetch('/api/candidatures', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, statut: newStatus })
+        });
+        if (res.ok) {
+          const item = candidatures.find(c => String(c.id) === String(id));
+          if (item) item.statut = newStatus;
+          updateStats();
+          renderTable();
+        }
+      } catch (e) {
+        console.error(e);
+      }
     }
 
     function openModal() {
@@ -356,7 +533,6 @@
       const relancePrevue = document.getElementById('relance_prevue').value;
       const relanceEffectuee = document.getElementById('relance_effectuee').value;
 
-      // Règle stricte : la date de relance prévue doit être strictement supérieure à aujourd'hui
       if (!relanceEffectuee && relancePrevue <= todayStr()) {
         errBox.textContent = 'La date de relance prévue doit être strictement supérieure à la date d’aujourd’hui.';
         errBox.classList.remove('hidden');
@@ -384,11 +560,14 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(id ? { id, ...payload } : payload)
         });
-        if (!res.ok) throw new Error();
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || `Erreur HTTP ${res.status}`);
+        }
         closeModal();
         loadData();
-      } catch {
-        errBox.textContent = 'Erreur lors de la sauvegarde.';
+      } catch (err) {
+        errBox.textContent = `Erreur : ${err.message}`;
         errBox.classList.remove('hidden');
       }
     }
@@ -415,7 +594,46 @@
       a.click();
     }
 
-    // Initialise la liste des sources immédiatement, puis charge les données
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(candidatures, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'candidatures.json';
+      a.click();
+    }
+
+    async function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const items = JSON.parse(await file.text());
+        if (!Array.isArray(items)) throw new Error();
+        for (const item of items) {
+          const payload = {
+            entreprise: item.entreprise,
+            poste: item.poste,
+            lien: item.lien || null,
+            source: item.source || null,
+            date_depot: item.date_depot || todayStr(),
+            statut: item.statut || 'en attente de réponse',
+            relance_prevue: item.relance_prevue || todayStr(),
+            relance_effectuee: item.relance_effectuee || null,
+            contact_nom: item.contact_nom || null,
+            contact_info: item.contact_info || null
+          };
+          await fetch('/api/candidatures', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        }
+        loadData();
+      } catch {
+        alert('Fichier JSON invalide.');
+      }
+      event.target.value = '';
+    }
+
     updateSourcesList();
     loadData();
   </script>
