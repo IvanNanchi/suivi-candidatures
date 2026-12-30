@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suivi de Candidatures</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div class="max-w-7xl mx-auto p-4 md:p-8">
+    <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">Suivi de Candidatures</h1>
+        <p class="text-sm text-slate-500">
+          Synchronisé sur le cloud (Supabase) • Rappels automatiques à <strong>nanchiivan65@gmail.com</strong>
+        </p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm">
+          + Nouvelle candidature
+        </button>
+        <button onclick="exportCSV()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium">
+          Export CSV
+        </button>
+      </div>
+    </header>
+
+    <!-- Filtres -->
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-3">
+      <input
+        id="searchInput"
+        oninput="renderTable()"
+        type="text"
+        placeholder="Rechercher entreprise, poste, source, contact..."
+        class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      />
+      <select id="filterStatut" onchange="renderTable()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+        <option value="">Tous les statuts</option>
+        <option value="en attente de réponse">en attente de réponse</option>
+        <option value="entretien planifié">entretien planifié</option>
+        <option value="poursuite dans le process">poursuite dans le process</option>
+        <option value="relance effectuée">relance effectuée</option>
+        <option value="recruté(e)">recruté(e)</option>
+        <option value="non retenu(e)">non retenu(e)</option>
+      </select>
+    </div>
+
+    <!-- Tableau -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+      <table class="w-full text-left border-collapse text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-slate-600 uppercase text-xs tracking-wider">
+            <th class="p-3 border-b">Entreprise</th>
+            <th class="p-3 border-b">Poste</th>
+            <th class="p-3 border-b">Source</th>
+            <th class="p-3 border-b">Déposée le</th>
+            <th class="p-3 border-b">Statut</th>
+            <th class="p-3 border-b">Relance</th>
+            <th class="p-3 border-b">Contact</th>
+            <th class="p-3 border-b text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody" class="divide-y divide-slate-200">
+          <tr>
+            <td colspan="8" class="p-6 text-center text-slate-400">Chargement des candidatures...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal Ajout / Edition -->
+  <div id="modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-4">
+        <h2 id="modalTitle" class="text-lg font-bold">Nouvelle candidature</h2>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+
+      <!-- Extraction Auto via /api/extract_job (Python) -->
+      <div class="bg-indigo-50 border border-indigo-100 p-3 rounded-lg mb-4">
+        <label class="block text-xs font-semibold text-indigo-800 mb-1">
+          Pré-remplir automatiquement depuis le lien
+        </label>
+        <div class="flex gap-2">
+          <input
+            id="autoUrl"
+            type="url"
+            placeholder="https://..."
+            class="flex-1 border border-indigo-200 rounded px-2 py-1.5 text-sm bg-white"
+          />
+          <button
+            type="button"
+            onclick="extractFromUrl()"
+            class="bg-indigo-600 text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-indigo-700"
+          >
+            Récupérer
+          </button>
+        </div>
+        <p id="extractMsg" class="text-xs text-indigo-700 mt-1"></p>
+      </div>
+
+      <form id="candForm" onsubmit="saveCandidature(event)" class="space-y-3">
+        <input type="hidden" id="editId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium mb-1">Entreprise *</label>
+            <input id="entreprise" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Intitulé du poste *</label>
+            <input id="poste" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1">Lien vers la fiche de poste</label>
+          <input id="lien" type="url" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium mb-1">Source</label>
+            <input
+              id="source"
+              list="sourcesList"
+              placeholder="Ex: LinkedIn..."
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            />
+            <datalist id="sourcesList"></datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Candidature déposée le *</label>
+            <input
+              id="date_depot"
+              type="date"
+              required
+              onchange="autoSetRelance()"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium mb-1">Statut</label>
+            <select id="statut" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <option value="en attente de réponse">en attente de réponse</option>
+              <option value="entretien planifié">entretien planifié</option>
+              <option value="poursuite dans le process">poursuite dans le process</option>
+              <option value="relance effectuée">relance effectuée</option>
+              <option value="recruté(e)">recruté(e)</option>
+              <option value="non retenu(e)">non retenu(e)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Relance prévue le *</label>
+            <input id="relance_prevue" type="date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1">Relance effectuée le (optionnel)</label>
+          <input id="relance_effectuee" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div class="border-t pt-3">
+          <p class="text-xs font-semibold text-slate-600 mb-2">Contact (optionnel)</p>
+          <div class="grid grid-cols-2 gap-3">
+            <input id="contact_nom" placeholder="Nom du contact" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <input id="contact_info" placeholder="Email ou numéro" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <p id="formError" class="text-xs text-red-600 font-medium hidden"></p>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm border rounded-lg">Annuler</button>
+          <button type="submit" class="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
+            Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let candidatures = [];
+    const defaultSources = [
+      'Discord', 'Recherche personnelle', 'Offre partenaire', 'Linkedin', 'Indeed',
+      'Hello work', 'Welcome to the jungle', 'JobTeaser', 'MeteoFrance', 'GlassDoor'
+    ];
+
+    const statusColors = {
+      'en attente de réponse': 'bg-amber-100 text-amber-800',
+      'non retenu(e)': 'bg-rose-100 text-rose-800',
+      'entretien planifié': 'bg-blue-100 text-blue-800',
+      'recruté(e)': 'bg-emerald-100 text-emerald-800',
+      'relance effectuée': 'bg-purple-100 text-purple-800',
+      'poursuite dans le process': 'bg-cyan-100 text-cyan-800'
+    };
+
+    const todayStr = () => new Date().toISOString().split('T')[0];
+
+    async function loadData() {
+      const tbody = document.getElementById('tableBody');
+      try {
+        const res = await fetch('/api/candidatures');
+        if (!res.ok) throw new Error('Erreur serveur');
+        candidatures = await res.json();
+        updateSourcesList();
+        renderTable();
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-rose-600">Impossible de charger les candidatures. Vérifie ta configuration Vercel/Supabase.</td></tr>`;
+      }
+    }
+
+    function updateSourcesList() {
+      const all = new Set([...defaultSources, ...candidatures.map(c => c.source).filter(Boolean)]);
+      document.getElementById('sourcesList').innerHTML = [...all].map(s => `<option value="${s}">`).join('');
+    }
+
+    function escapeHtml(str) {
+      return (str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function renderTable() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const st = document.getElementById('filterStatut').value;
+      const tbody = document.getElementById('tableBody');
+
+      const filtered = candidatures.filter(c => {
+        const matchQ = !q || [c.entreprise, c.poste, c.source, c.contact_nom, c.contact_info]
+          .some(v => (v || '').toLowerCase().includes(q));
+        const matchSt = !st || c.statut === st;
+        return matchQ && matchSt;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">Aucune candidature trouvée.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(c => {
+        const color = statusColors[c.statut] || 'bg-slate-100 text-slate-700';
+        const isLate = !c.relance_effectuee && c.relance_prevue <= todayStr();
+        const relanceTxt = c.relance_effectuee
+          ? `<span class="text-emerald-700 font-medium">Fait le ${escapeHtml(c.relance_effectuee)}</span>`
+          : `<span class="${isLate ? 'text-rose-600 font-semibold' : 'text-slate-600'}">Prévu le ${escapeHtml(c.relance_prevue)}</span>`;
+        const contactTxt = (c.contact_nom || c.contact_info)
+          ? `<div><div class="font-medium">${escapeHtml(c.contact_nom)}</div><div class="text-xs text-slate-500">${escapeHtml(c.contact_info)}</div></div>`
+          : `<span class="text-slate-300">—</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-3 font-medium">${escapeHtml(c.entreprise)}</td>
+            <td class="p-3">${c.lien ? `<a href="${escapeHtml(c.lien)}" target="_blank" rel="noopener" class="text-indigo-600 hover:underline">${escapeHtml(c.poste)}</a>` : escapeHtml(c.poste)}</td>
+            <td class="p-3 text-slate-600">${escapeHtml(c.source) || '—'}</td>
+            <td class="p-3 text-slate-600">${escapeHtml(c.date_depot)}</td>
+            <td class="p-3"><span class="px-2 py-1 rounded-full text-xs font-medium ${color}">${escapeHtml(c.statut)}</span></td>
+            <td class="p-3">${relanceTxt}</td>
+            <td class="p-3">${contactTxt}</td>
+            <td class="p-3 text-right whitespace-nowrap space-x-2">
+              <button onclick="editItemById('${c.id}')" class="text-indigo-600 hover:underline text-xs">Modifier</button>
+              <button onclick="deleteItem('${c.id}')" class="text-rose-600 hover:underline text-xs">Suppr.</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function openModal() {
+      document.getElementById('candForm').reset();
+      document.getElementById('editId').value = '';
+      document.getElementById('modalTitle').textContent = 'Nouvelle candidature';
+      document.getElementById('date_depot').value = todayStr();
+      autoSetRelance();
+      document.getElementById('formError').classList.add('hidden');
+      document.getElementById('extractMsg').textContent = '';
+      document.getElementById('modal').classList.replace('hidden', 'flex');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.replace('flex', 'hidden');
+    }
+
+    function autoSetRelance() {
+      const d = new Date(document.getElementById('date_depot').value);
+      if (isNaN(d)) return;
+      d.setDate(d.getDate() + 14);
+      document.getElementById('relance_prevue').value = d.toISOString().split('T')[0];
+    }
+
+    async function extractFromUrl() {
+      const url = document.getElementById('autoUrl').value.trim();
+      if (!url) return;
+      const msg = document.getElementById('extractMsg');
+      msg.textContent = 'Analyse en cours...';
+      try {
+        const res = await fetch(`/api/extract_job?url=${encodeURIComponent(url)}`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        document.getElementById('lien').value = url;
+        if (data.source) document.getElementById('source').value = data.source;
+        if (data.entreprise) document.getElementById('entreprise').value = data.entreprise;
+        if (data.poste) document.getElementById('poste').value = data.poste;
+        msg.textContent = 'Champs pré-remplis ! Vérifie avant d’enregistrer.';
+      } catch {
+        msg.textContent = 'Impossible de lire ce lien automatiquement.';
+      }
+    }
+
+    function editItemById(id) {
+      const c = candidatures.find(item => String(item.id) === String(id));
+      if (!c) return;
+      openModal();
+      document.getElementById('modalTitle').textContent = 'Modifier la candidature';
+      document.getElementById('editId').value = c.id;
+      document.getElementById('entreprise').value = c.entreprise || '';
+      document.getElementById('poste').value = c.poste || '';
+      document.getElementById('lien').value = c.lien || '';
+      document.getElementById('source').value = c.source || '';
+      document.getElementById('date_depot').value = c.date_depot || '';
+      document.getElementById('statut').value = c.statut || 'en attente de réponse';
+      document.getElementById('relance_prevue').value = c.relance_prevue || '';
+      document.getElementById('relance_effectuee').value = c.relance_effectuee || '';
+      document.getElementById('contact_nom').value = c.contact_nom || '';
+      document.getElementById('contact_info').value = c.contact_info || '';
+    }
+
+    async function saveCandidature(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('formError');
+      const relancePrevue = document.getElementById('relance_prevue').value;
+      const relanceEffectuee = document.getElementById('relance_effectuee').value;
+
+      // Règle stricte : la date de relance prévue doit être strictement supérieure à aujourd'hui
+      if (!relanceEffectuee && relancePrevue <= todayStr()) {
+        errBox.textContent = 'La date de relance prévue doit être strictement supérieure à la date d’aujourd’hui.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      errBox.classList.add('hidden');
+
+      const id = document.getElementById('editId').value;
+      const payload = {
+        entreprise: document.getElementById('entreprise').value.trim(),
+        poste: document.getElementById('poste').value.trim(),
+        lien: document.getElementById('lien').value.trim() || null,
+        source: document.getElementById('source').value.trim() || null,
+        date_depot: document.getElementById('date_depot').value,
+        statut: document.getElementById('statut').value,
+        relance_prevue: relancePrevue,
+        relance_effectuee: relanceEffectuee || null,
+        contact_nom: document.getElementById('contact_nom').value.trim() || null,
+        contact_info: document.getElementById('contact_info').value.trim() || null
+      };
+
+      try {
+        const res = await fetch('/api/candidatures', {
+          method: id ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(id ? { id, ...payload } : payload)
+        });
+        if (!res.ok) throw new Error();
+        closeModal();
+        loadData();
+      } catch {
+        errBox.textContent = 'Erreur lors de la sauvegarde.';
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    async function deleteItem(id) {
+      if (!confirm('Supprimer cette candidature ?')) return;
+      await fetch(`/api/candidatures?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      loadData();
+    }
+
+    function exportCSV() {
+      const headers = [
+        'Entreprise', 'Poste', 'Lien', 'Source', 'Date depot',
+        'Statut', 'Relance prevue', 'Relance effectuee', 'Contact Nom', 'Contact Info'
+      ];
+      const rows = candidatures.map(c => [
+        c.entreprise, c.poste, c.lien, c.source, c.date_depot, c.statut,
+        c.relance_prevue, c.relance_effectuee, c.contact_nom, c.contact_info
+      ].map(v => `"${(v || '').replace(/"/g, '""')}"`).join(','));
+      const blob = new Blob([headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'candidatures.csv';
+      a.click();
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
